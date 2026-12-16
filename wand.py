@@ -3,6 +3,7 @@
 握りもシャフトも、軸の高さで上下に割った半分どうしを合わせて円い棒にする。
 外形は、底から握りを通って先端まで段のない1本の曲線で、握りの先から細くなり続ける。
 USB-Cとスライドスイッチは底面に並べ、握りの側面には可視LEDの窓と放熱スリットだけを残す。
+底はスイッチの小基板を収めるぶん太くし、電池の先には余った線をたたんで入れる部屋を取る。
 
 座標: X = 杖の軸(0が底、+が先端)、Y = 幅、Z = 高さ(0が軸で、上下の割り面)。
 寸法の単位はmm。「★」は現物をノギスで測って直す値。
@@ -30,25 +31,37 @@ PITCH = 2.54
 BATTERY = (28.0, 20.0, 8.6)  # 電池(長さ、幅、厚さ)
 
 SW_BODY = (3.5, 3.6, 8.5)  # ★ スイッチ本体(レバーの向きの高さ、厚さ、スライド方向の長さ)
-SW_BOARD = (5.0, 8.0)  # ★ スイッチ小基板(幅2穴、高さ3穴)。これ以下に切る
-SW_LEVER_SLOT = (3.0, 6.4)  # ★ 底面のレバー穴(幅、スライド方向の長さ)
+SW_BOARD = (7.08, 10.44, 1.69)  # スイッチ小基板の実測(幅、スライド方向の長さ、厚さ)
+SW_SOLDER = 1.3  # 小基板の裏に出る、はんだと線の厚み
+SW_LEVER_SLOT_H = 6.4  # ★ 底面のレバー穴の、スライド方向の長さ
+
+IR_CONNECTOR = (9.33, 4.23, 3.21)  # 赤外LEDの線のコネクタの実測(長さ、幅、厚さ)
 
 # ───────── 握り ─────────
 WALL = 1.8
 INNER_R = 11.7  # 中の空間の半径。基板の幅と、電池の断面20x8.6の対角(半径10.9)で決まる
 GRIP_R = INNER_R + WALL  # 握りの半径
-BUTT_R = 14.25  # 底の半径。スイッチを収めるぶんだけ、握りより少し太い
+BUTT_R = 17.4  # 底の半径。USB-Cの穴の横にスイッチの小基板(幅7.08)を収めるぶん、握りより太い
+BUTT_BLEND = 24.0  # 底の太さから握りの太さへ、なめらかに細くなる区間の長さ
 FIT = 0.3  # はめ合いの余裕(片側)
 
 REAR_BLOCK = 8.5  # 底の厚み。USBの通り道、スイッチ、ねじの柱が入る
 USB_SLOT = (14.0, 8.0)  # ★ USB-Cプラグの樹脂部が入る穴(幅、高さ)
-SW_Y = 9.9  # スイッチの位置。USBの横
+SW_POCKET_Y0 = USB_SLOT[0] / 2 + 0.8  # スイッチを収める部屋の、USB側の壁の位置
+SW_POCKET_Y1 = SW_POCKET_Y0 + SW_BOARD[0] + 0.5
+SW_POCKET_Z = SW_BOARD[1] / 2 + 0.3
+SW_Y = (SW_POCKET_Y0 + SW_POCKET_Y1) / 2  # 部屋の中心。レバーが小基板のどこにあっても通るよう、レバー穴は部屋の幅いっぱいに開ける
 
 BOARD_Z0 = -5.5  # 基板の下面の高さ。円い壁に、基板の縁と端のはんだが当たらない位置
 LEDGE_GAP = 17.6  # 基板を載せる棚の内のり(はんだ付けした穴をよける)
 BATTERY_Z0 = -4.8  # 電池を載せる平らな床の高さ。電池の上に約8mmの空きができる
-BATTERY_STOP_H = 3.0
-CONNECTOR_BAY = 9.5  # 電池の前の、コネクタと線の余長を置く長さ
+BATTERY_STOP_H = 3.0  # 電池の前の当ての高さ(中央。リード線が出る)
+BATTERY_STOP_SIDE_H = 4.8  # 当ての両脇の高さ(割り面まで)。振ったときに電池が先端側へずれないようにする
+BATTERY_LEAD_GAP = 9.0  # 当ての中央の、低くしておく幅
+BATTERY_HOLD_GAP = 0.5  # 電池の上面の角と、上半分の押さえとのすき間
+CABLE_BAY = 32.0  # 電池の前の、コネクタと余った線をたたんで入れる長さ
+BOARD_HOLD_GAP = 1.0  # XIAOのUSB-Cの上面と、上半分の押さえの梁とのすき間
+BOARD_TAB = 0.6  # 仕切りから基板の前の縁にかぶせる爪の出
 POST = 7.0  # 先端側のねじの柱の長さ
 POST_GAP = 7.5  # 左右の柱の間。線の通り道
 FLANGE_T = 3.0  # シャフトのつばの厚さ
@@ -62,15 +75,17 @@ PILOT_DEPTH = 7.0
 VENT = True  # 10Ω抵抗の上に放熱スリットを開ける
 
 # ───────── シャフト ─────────
-TIP_R = 6.0  # 先端の半径。赤外LEDの台座とリードの溝を収める
+TIP_R = 6.5  # 先端の半径。赤外LEDの台座とリードの溝を収める
 # 赤外LED OSI3XNE3E1E(データシートの外形図より)
 LED_BASE_D = 8.0  # 台座の直径
 LED_BASE_H = 2.55  # 台座の高さ(全高5.06 - レンズ2.51)
 LED_LENS_D = 5.5
 LED_LEAD = (1.5, 0.2)  # リードの幅と厚さ。台座の横から片側3.25mm出ている
+LED_LEAD_ROOM = (1.5, 0.75)  # リードの溝の余裕(外向き、幅の片側)。折り曲げたリードとはんだの盛りが入る
 LED_LIP = 0.8  # 台座の肩を前から押さえる縁の厚さ。指向角140度の光を遮らない高さにとどめる
 SHAFT_BORE = 4.0  # 2芯線を通す溝(上下を合わせると丸穴になる)
 STEM = (11.0, 9.0)  # 握りの先端の壁を通る部分(幅、高さ)。四角にして回り止めにする
+IR_CONNECTOR_POCKET = 18.0  # コネクタを入れる部屋の長さ
 PIN_D = 2.0  # 上下の位置合わせ用。1.75mmフィラメントの切れ端を挿す穴
 
 # ───────── 導出値 ─────────
@@ -79,8 +94,8 @@ BOARD_X1 = BOARD_X0 + BOARD_L + 2 * FIT
 BOARD_Z1 = BOARD_Z0 + BOARD_T
 DIVIDER_X1 = BOARD_X1 + 1.5
 BATTERY_STOP_X = DIVIDER_X1 + BATTERY[0] + 1.0
-TAPER_X0 = BATTERY_STOP_X  # ここから先端まで細くなり続ける
-POST_X0 = BATTERY_STOP_X + CONNECTOR_BAY
+POST_X0 = BATTERY_STOP_X + CABLE_BAY
+TAPER_X0 = POST_X0  # ここから先端まで細くなり続ける。線を入れる部屋までは握りの太さを保つ
 POST_X1 = POST_X0 + POST
 FLANGE_X0 = POST_X1 + 0.2
 CAVITY_X1 = FLANGE_X0 + FLANGE_T + FIT
@@ -137,7 +152,7 @@ TAPER = make_taper_table()
 def outer_radius(x):
     """杖の外形の半径。底が少し太く、握りは一定で、握りの先から先端まで細くなり続ける。"""
     if x <= TAPER_X0:
-        return GRIP_R + (BUTT_R - GRIP_R) * (1 - smooth((x - REAR_BLOCK) / 18))
+        return GRIP_R + (BUTT_R - GRIP_R) * (1 - smooth((x - REAR_BLOCK) / BUTT_BLEND))
     position = (x - TAPER_X0) / (TOTAL_LENGTH - TAPER_X0) * (len(TAPER) - 1)
     index = min(int(position), len(TAPER) - 2)
     ratio = TAPER[index] + (TAPER[index + 1] - TAPER[index]) * (position - index)
@@ -185,19 +200,34 @@ def make_grip():
     # 電池を載せる平らな床と、前へずれないようにする低い当て
     grip += inside(DIVIDER_X1, BATTERY_STOP_X + 1.2, -FAR, FAR, -FAR, BATTERY_Z0)
     grip += inside(BATTERY_STOP_X, BATTERY_STOP_X + 1.2, -FAR, FAR, -FAR, BATTERY_Z0 + BATTERY_STOP_H)
+    for side in (-1, 1):
+        stop_y = sorted((side * BATTERY_LEAD_GAP / 2, side * FAR))
+        grip += inside(BATTERY_STOP_X, BATTERY_STOP_X + 1.2, *stop_y, -FAR, BATTERY_Z0 + BATTERY_STOP_SIDE_H)
+
+    # 電池の押さえ(上半分): 電池の上面の両角に沿う45度の肩。電池の上の中央は、余った線を置く場所として空ける
+    battery_top = BATTERY_Z0 + BATTERY[2]
+    corner_y = BATTERY[1] / 2
+    for side in (-1, 1):
+        profile = [(side * y, battery_top + BATTERY_HOLD_GAP + corner_y - y) for y in (FAR, 8.0)]
+        profile += [(side * 8.0, FAR), (side * FAR, FAR)]
+        shoulder = extrude(Plane.YZ.offset(DIVIDER_X1 + 3.0) * Polygon(*profile, align=None), amount=BATTERY[0] - 5.0, dir=(1, 0, 0))
+        grip += cavity & shoulder & block(0, TOTAL_LENGTH, -FAR, FAR, 0.6, FAR)
+
+    # 基板の押さえ: 前の縁は仕切りから出した爪の下に差し込み、後ろはUSB-Cの上を上半分の梁で押さえる
+    for tab_y in ((-5.6, -2.4), (2.4, 5.6)):
+        grip += block(BOARD_X1 - BOARD_TAB - 0.3, BOARD_X1 + 0.1, *tab_y, BOARD_Z1 + 0.4, -1.0)
+    usb_top = BOARD_Z1 + XIAO_STANDOFF + 1.0 + 3.2
+    grip += inside(BOARD_X0 + 0.3, BOARD_X0 + 2.3, -FAR, FAR, usb_top + BOARD_HOLD_GAP, FAR)
     # 先端側のねじの柱。シャフトのつばを後ろから押さえる役も兼ねる
     for side in (-1, 1):
         grip += inside(POST_X0, POST_X1, *sorted((side * POST_GAP / 2, side * FAR)), -FAR, FAR)
 
     # 底面: USB-Cプラグの通り道
     grip -= block(0, REAR_BLOCK, -USB_SLOT[0] / 2, USB_SLOT[0] / 2, USB_Z - USB_SLOT[1] / 2, USB_Z + USB_SLOT[1] / 2)
-    # 底面: スライドスイッチ。上下の半分で挟む。後ろから、レバー穴、本体、小基板、線の出口
-    body_x1 = 1.5 + SW_BODY[0] + 0.1
-    board_x1 = body_x1 + BOARD_T + 0.2
-    grip -= block(0, 1.5, SW_Y - SW_LEVER_SLOT[0] / 2, SW_Y + SW_LEVER_SLOT[0] / 2, -SW_LEVER_SLOT[1] / 2, SW_LEVER_SLOT[1] / 2)
-    grip -= block(1.5, body_x1, SW_Y - SW_BODY[1] / 2 - 0.25, SW_Y + SW_BODY[1] / 2 + 0.25, -SW_BODY[2] / 2 - 0.25, SW_BODY[2] / 2 + 0.25)
-    grip -= block(body_x1, board_x1, SW_Y + 0.1 - SW_BOARD[0] / 2 - 0.25, SW_Y + 0.1 + SW_BOARD[0] / 2 + 0.25, -SW_BOARD[1] / 2 - 0.3, SW_BOARD[1] / 2 + 0.3)
-    grip -= block(board_x1, REAR_BLOCK, SW_Y - 1.9, SW_Y + 2.3, -SW_BOARD[1] / 2 + 1.0, SW_BOARD[1] / 2 - 1.0)
+    # 底面: スライドスイッチ。上下の半分で挟む。本体と小基板をまとめて1つの部屋に入れ、中の空間の側は開けておく。
+    # 小基板が中へずれるのは、基板の後ろの当て(下半分)で止まる
+    grip -= block(0, 1.5, SW_POCKET_Y0 + 0.5, SW_POCKET_Y1 - 0.5, -SW_LEVER_SLOT_H / 2, SW_LEVER_SLOT_H / 2)
+    grip -= block(1.5, REAR_BLOCK, SW_POCKET_Y0, SW_POCKET_Y1, -SW_POCKET_Z, SW_POCKET_Z)
 
     # 先端: シャフトの通り道
     grip -= block(CAVITY_X1, GRIP_L, -STEM[0] / 2 - 0.2, STEM[0] / 2 + 0.2, -STEM[1] / 2 - 0.2, STEM[1] / 2 + 0.2)
@@ -222,6 +252,10 @@ def make_shaft():
     shaft += block(FLANGE_X0, GRIP_L + 0.2, -STEM[0] / 2, STEM[0] / 2, -STEM[1] / 2, STEM[1] / 2)
     shaft += swept(outer_radius, GRIP_L + 0.15, TOTAL_LENGTH, 36)
     shaft -= rod(FLANGE_X0, TOTAL_LENGTH, SHAFT_BORE / 2)
+    # 根元: 赤外LEDの線のコネクタを入れる部屋。挿した状態の長さに、線の付け根のぶんを足す
+    pocket_y = IR_CONNECTOR[1] / 2 + 0.6
+    pocket_z = IR_CONNECTOR[2] / 2 + 0.6
+    shaft -= block(FLANGE_X0, FLANGE_X0 + IR_CONNECTOR_POCKET, -pocket_y, pocket_y, -pocket_z, pocket_z)
 
     # 先端: 赤外LEDの受け。上下の半分で台座を挟む。前から、縁、台座のくぼみ、線をつなぐ部屋
     seat_x1 = TOTAL_LENGTH - LED_LIP  # 台座の上面が当たる位置
@@ -234,8 +268,9 @@ def make_shaft():
     shaft -= loft([circle_at(seat_x0 - 12.0, SHAFT_BORE / 2), circle_at(seat_x0 - 8.0, room_r)])
     # リードを後ろへ折り曲げて通す溝。割り面の左右に開ける
     for side in (-1, 1):
-        groove_y = sorted((side * (room_r - 0.3), side * (LED_BASE_D / 2 + 0.9)))
-        shaft -= block(seat_x0 - 5.5, seat_x0 + 1.6, *groove_y, -LED_LEAD[0] / 2 - 0.45, LED_LEAD[0] / 2 + 0.45)
+        groove_y = sorted((side * (room_r - 0.3), side * (LED_BASE_D / 2 + LED_LEAD_ROOM[0])))
+        groove_z = LED_LEAD[0] / 2 + LED_LEAD_ROOM[1]
+        shaft -= block(seat_x0 - 8.0, seat_x0 + 1.6, *groove_y, -groove_z, groove_z)
 
     # 上下の位置合わせの穴。割り面をまたいで開ける。肉が足りない細いところには開けない
     for x in (GRIP_L + 8, GRIP_L + 45, GRIP_L + 85, TOTAL_LENGTH - 22):
@@ -265,7 +300,8 @@ def make_dummies():
         "sw_body": block(1.5, sw_x1, SW_Y - SW_BODY[1] / 2, SW_Y + SW_BODY[1] / 2, -SW_BODY[2] / 2, SW_BODY[2] / 2),
         "led_base": rod(TOTAL_LENGTH - LED_LIP - LED_BASE_H, TOTAL_LENGTH - LED_LIP, LED_BASE_D / 2),
         "led_lens": rod(TOTAL_LENGTH - LED_LIP, TOTAL_LENGTH - LED_LIP + 2.51, LED_LENS_D / 2),
-        "sw_board": block(sw_x1 + 0.1, sw_x1 + 0.1 + BOARD_T, SW_Y + 0.1 - SW_BOARD[0] / 2, SW_Y + 0.1 + SW_BOARD[0] / 2, -SW_BOARD[1] / 2, SW_BOARD[1] / 2),
+        "sw_board": block(sw_x1 + 0.1, sw_x1 + 0.1 + SW_BOARD[2] + SW_SOLDER, SW_Y - SW_BOARD[0] / 2, SW_Y + SW_BOARD[0] / 2, -SW_BOARD[1] / 2, SW_BOARD[1] / 2),
+        "ir_connector": block(FLANGE_X0 + 2.0, FLANGE_X0 + 2.0 + IR_CONNECTOR[0], -IR_CONNECTOR[1] / 2, IR_CONNECTOR[1] / 2, -IR_CONNECTOR[2] / 2, IR_CONNECTOR[2] / 2),
     }
 
 
