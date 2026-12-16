@@ -60,7 +60,8 @@ BATTERY_STOP_SIDE_H = 4.8  # 当ての両脇の高さ(割り面まで)。振っ�
 BATTERY_LEAD_GAP = 9.0  # 当ての中央の、低くしておく幅
 BATTERY_HOLD_GAP = 0.5  # 電池の上面の角と、上半分の押さえとのすき間
 CABLE_BAY = 32.0  # 電池の前の、コネクタと余った線をたたんで入れる長さ
-BOARD_HOLD_GAP = 1.0  # XIAOのUSB-Cの上面と、上半分の押さえの梁とのすき間
+BOARD_HOLD_GAP = 1.0  # XIAOのUSB-Cの上面(机上の値)と、上半分の押さえの梁とのすき間
+BEAM_TEST_GAPS = (2.5, 3.0, 3.5, 4.0)  # 梁の高さを確かめる試し刷りに並べる、BOARD_HOLD_GAPの候補
 BOARD_TAB = 0.6  # 仕切りから基板の前の縁にかぶせる爪の出
 POST = 7.0  # 先端側のねじの柱の長さ
 POST_GAP = 7.5  # 左右の柱の間。線の通り道
@@ -92,6 +93,8 @@ PIN_D = 2.0  # 上下の位置合わせ用。1.75mmフィラメントの切れ�
 BOARD_X0 = REAR_BLOCK + BOARD_REAR_GAP
 BOARD_X1 = BOARD_X0 + BOARD_L + 2 * FIT
 BOARD_Z1 = BOARD_Z0 + BOARD_T
+BEAM_X0 = BOARD_X0 + 0.3  # USB-Cを押さえる梁の前後の位置
+BEAM_X1 = BEAM_X0 + 2.0
 DIVIDER_X1 = BOARD_X1 + 1.5
 BATTERY_STOP_X = DIVIDER_X1 + BATTERY[0] + 1.0
 POST_X0 = BATTERY_STOP_X + CABLE_BAY
@@ -101,6 +104,7 @@ FLANGE_X0 = POST_X1 + 0.2
 CAVITY_X1 = FLANGE_X0 + FLANGE_T + FIT
 GRIP_L = CAVITY_X1 + FRONT_WALL
 USB_Z = BOARD_Z1 + XIAO_STANDOFF + 1.0 + 1.6  # USB-Cの中心(XIAOの板厚1.0 + コネクタの半分1.6)
+USB_TOP = USB_Z + 1.6  # USB-Cの上面
 REAR_SCREW = (4.25, -10.1)  # 底側のねじ。スイッチの反対側に1本
 FRONT_SCREWS = [((POST_X0 + POST_X1) / 2, y) for y in (-7.5, 7.5)]
 SCREWS = [REAR_SCREW, *FRONT_SCREWS]
@@ -174,12 +178,22 @@ def row_x(row):
     return BOARD_X0 + FIT + PITCH / 2 + (row - 1) * PITCH
 
 
+def make_cavity():
+    """握りの中の空間。"""
+    return swept(inner_radius, REAR_BLOCK, CAVITY_X1, 24)
+
+
+def make_board_beam(cavity, gap):
+    """USB-Cの上を押さえる、上半分の梁。gapは、USB-Cの上面(机上の値)から梁の下面までのすき間。"""
+    return cavity & block(BEAM_X0, BEAM_X1, -FAR, FAR, USB_TOP + gap, FAR)
+
+
 def make_grip():
     """握り全体(割る前)。外形、中の空間、部品の受け、底面と先端の穴。"""
     rim = 1.5
     body = loft([circle_at(0, outer_radius(0) - rim), circle_at(rim, outer_radius(rim))])  # 底の縁を落とす
     body += swept(outer_radius, rim, GRIP_L, 30)
-    cavity = swept(inner_radius, REAR_BLOCK, CAVITY_X1, 24)
+    cavity = make_cavity()
     grip = body - cavity
 
     def inside(x0, x1, y0, y1, z0, z1):
@@ -216,8 +230,7 @@ def make_grip():
     # 基板の押さえ: 前の縁は仕切りから出した爪の下に差し込み、後ろはUSB-Cの上を上半分の梁で押さえる
     for tab_y in ((-5.6, -2.4), (2.4, 5.6)):
         grip += block(BOARD_X1 - BOARD_TAB - 0.3, BOARD_X1 + 0.1, *tab_y, BOARD_Z1 + 0.4, -1.0)
-    usb_top = BOARD_Z1 + XIAO_STANDOFF + 1.0 + 3.2
-    grip += inside(BOARD_X0 + 0.3, BOARD_X0 + 2.3, -FAR, FAR, usb_top + BOARD_HOLD_GAP, FAR)
+    grip += make_board_beam(cavity, BOARD_HOLD_GAP)
     # 先端側のねじの柱。シャフトのつばを後ろから押さえる役も兼ねる
     for side in (-1, 1):
         grip += inside(POST_X0, POST_X1, *sorted((side * POST_GAP / 2, side * FAR)), -FAR, FAR)
@@ -283,6 +296,28 @@ def make_shaft():
     return shaft
 
 
+def make_beam_tests():
+    """梁の高さを確かめる試し刷り。中の空間の内側の形を、梁の厚みぶんだけの薄い板にして、梁のすき間を変えて並べる。
+
+    下は中の空間の壁に沿う2本の脚、上は梁の下面から2mmだけ残したまっすぐの辺にして、コの字にする。
+    寝かせて板として刷る。梁の高さが水平方向になるので、積層ピッチに丸められず、橋もできない。
+    上の辺の切り欠きの数が、BEAM_TEST_GAPSの何番目かを表す。
+    """
+    wall = 2.0
+    half_w = INNER_R + wall
+    cavity = make_cavity()
+    pieces = []
+    for index, gap in enumerate(BEAM_TEST_GAPS):
+        top = USB_TOP + gap + wall
+        piece = block(BEAM_X0, BEAM_X1, -half_w, half_w, 0, top) - cavity
+        piece += make_board_beam(cavity, gap) & block(BEAM_X0, BEAM_X1, -half_w, half_w, 0, top)
+        for notch in range(index + 1):
+            center = Pos(3.0 * (notch - index / 2), top)
+            piece -= extrude(Plane.YZ.offset(BEAM_X0) * center * Circle(0.7), amount=BEAM_X1 - BEAM_X0)
+        pieces.append(Pos(index * (USB_TOP + max(BEAM_TEST_GAPS) + wall + 5.0), 0, -BEAM_X0) * Rot(0, -90, 0) * piece)
+    return pieces
+
+
 def make_dummies():
     """収まりを確かめるための、部品の代わりの箱。"""
     xiao_x0 = BOARD_X0 + FIT - 1.6
@@ -321,7 +356,7 @@ def check(parts, dummies):
         print("  プレートにまっすぐ置けない部品がある")
 
 
-def export(parts):
+def export(parts, beam_tests):
     """刷る向きにしてSTLを書き出す。握りの下半分だけ丸い側が下(サポートが要る)で、ほかは割り面を下にする。"""
     out = Path(__file__).parent / "out"
     out.mkdir(exist_ok=True)
@@ -332,6 +367,8 @@ def export(parts):
     export_stl(parts["grip_upper"], str(out / "grip_upper.stl"))
     export_stl(Pos(-FLANGE_X0, 0, 0) * Rot(180, 0, 0) * parts["shaft_lower"], str(out / "shaft_lower.stl"))
     export_stl(Pos(-FLANGE_X0, 0, 0) * parts["shaft_upper"], str(out / "shaft_upper.stl"))
+    if beam_tests:
+        export_stl(Compound(children=beam_tests), str(out / "test_board_beam.stl"))
 
 
 grip = make_grip()
@@ -346,16 +383,18 @@ dummies = make_dummies()
 
 if __name__ == "__main__":
     check(parts, dummies)
-    export(parts)
+    beam_tests = make_beam_tests()
+    export(parts, beam_tests)
     try:
         from ocp_vscode import show
 
         lift = Pos(0, 0, 30)  # 中が見えるように、上半分を浮かせて表示する
         shown = [parts["grip_lower"], lift * parts["grip_upper"], parts["shaft_lower"], lift * parts["shaft_upper"]]
+        aside = Pos(0, -60, 0)  # 試し刷りは、刷る向きのまま杖の横に並べる
         show(
-            *shown, *dummies.values(),
-            names=[*parts, *dummies],
-            colors=["#2c3e6b", "#3d5391", "#2c3e6b", "#3d5391", *["#d98f3d"] * len(dummies)],
+            *shown, *dummies.values(), *[aside * piece for piece in beam_tests],
+            names=[*parts, *dummies, *[f"beam_test_{gap}" for gap in BEAM_TEST_GAPS]],
+            colors=["#2c3e6b", "#3d5391", "#2c3e6b", "#3d5391", *["#d98f3d"] * len(dummies), *["#5fa87a"] * len(beam_tests)],
         )
     except Exception as error:  # ビューアを開いていないときはSTLだけ出す
         print(f"OCP CAD Viewerに表示できませんでした: {error}")
