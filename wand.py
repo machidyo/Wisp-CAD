@@ -25,7 +25,7 @@ BOARD_W = 19.0  # ★ 本体基板の幅(7列)
 BOARD_L = 40.64  # ★ 本体基板の長さ(16行)
 BOARD_T = 1.6
 BOARD_REAR_GAP = 2.0  # ★ XIAOが基板の後端からはみ出す量 + 余裕
-XIAO_STANDOFF = 2.5  # ★ 基板の上面からXIAOの下面まで
+XIAO_STANDOFF = 5.5  # 基板の上面からXIAOの下面まで。梁の試し刷りで、USB-Cの上面の高さから逆算した
 PITCH = 2.54
 
 BATTERY = (28.0, 20.0, 8.6)  # 電池(長さ、幅、厚さ)
@@ -60,8 +60,8 @@ BATTERY_STOP_SIDE_H = 4.8  # 当ての両脇の高さ(割り面まで)。振っ�
 BATTERY_LEAD_GAP = 9.0  # 当ての中央の、低くしておく幅
 BATTERY_HOLD_GAP = 0.5  # 電池の上面の角と、上半分の押さえとのすき間
 CABLE_BAY = 32.0  # 電池の前の、コネクタと余った線をたたんで入れる長さ
-BOARD_HOLD_GAP = 1.0  # XIAOのUSB-Cの上面(机上の値)と、上半分の押さえの梁とのすき間
-BEAM_TEST_GAPS = (2.5, 3.0, 3.5, 4.0)  # 梁の高さを確かめる試し刷りに並べる、BOARD_HOLD_GAPの候補
+BOARD_HOLD_GAP = 0.2  # XIAOのUSB-Cの上面と、上半分の押さえの梁とのすき間。積層ピッチぶんの誤差で当たらない最小限
+BEAM_TEST_GAPS = ()  # 梁の高さを確かめる試し刷りに並べる、BOARD_HOLD_GAPの候補。空なら書き出さない
 BOARD_TAB = 0.6  # 仕切りから基板の前の縁にかぶせる爪の出
 POST = 7.0  # 先端側のねじの柱の長さ
 POST_GAP = 7.5  # 左右の柱の間。線の通り道
@@ -184,7 +184,7 @@ def make_cavity():
 
 
 def make_board_beam(cavity, gap):
-    """USB-Cの上を押さえる、上半分の梁。gapは、USB-Cの上面(机上の値)から梁の下面までのすき間。"""
+    """USB-Cの上を押さえる、上半分の梁。gapは、USB-Cの上面から梁の下面までのすき間。"""
     return cavity & block(BEAM_X0, BEAM_X1, -FAR, FAR, USB_TOP + gap, FAR)
 
 
@@ -235,8 +235,9 @@ def make_grip():
     for side in (-1, 1):
         grip += inside(POST_X0, POST_X1, *sorted((side * POST_GAP / 2, side * FAR)), -FAR, FAR)
 
-    # 底面: USB-Cプラグの通り道
-    grip -= block(0, REAR_BLOCK, -USB_SLOT[0] / 2, USB_SLOT[0] / 2, USB_Z - USB_SLOT[1] / 2, USB_Z + USB_SLOT[1] / 2)
+    # 底面: USB-Cプラグの通り道。穴の下の縁が割り面のすぐ上に来るときは、薄い皮が残らないよう割り面まで開ける
+    usb_slot_z0 = min(USB_Z - USB_SLOT[1] / 2, 0.0)
+    grip -= block(0, REAR_BLOCK, -USB_SLOT[0] / 2, USB_SLOT[0] / 2, usb_slot_z0, USB_Z + USB_SLOT[1] / 2)
     # 底面: スライドスイッチ。上下の半分で挟む。本体と小基板をまとめて1つの部屋に入れ、中の空間の側は開けておく。
     # 小基板が中へずれるのは、基板の後ろの当て(下半分)で止まる
     grip -= block(0, 1.5, SW_POCKET_Y0 + 0.5, SW_POCKET_Y1 - 0.5, -SW_LEVER_SLOT_H / 2, SW_LEVER_SLOT_H / 2)
